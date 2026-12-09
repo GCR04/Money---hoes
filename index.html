@@ -38,23 +38,30 @@ label{font-size:13px;color:var(--mu);display:block}
 .l0{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;text-align:center}
 .l0 input{text-align:center;max-width:200px;letter-spacing:8px}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.gp{display:flex;flex-direction:column;gap:12px}
+.gr{display:flex;gap:8px;align-items:stretch;position:relative}.gr .c{flex:1;min-width:0;width:auto}
+.hd{width:44px;display:flex;align-items:center;justify-content:center;background:var(--cd);border-radius:16px;color:var(--mu);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.gr.dg .c,.gr.dg .hd{background:var(--tr);box-shadow:0 8px 24px rgba(0,0,0,.5)}
 </style></head>
 <body><div id="app"></div>
 <script>
 const $=s=>document.querySelector(s),R=$('#app'),K='fin1';
-const D=()=>({bank:0,cash:0,hide:0,rate:9.05,hours:0,goals:[{n:'Teórico del carnet',s:0,t:0,d:'',p:'p'},{n:'Viaje a esquiar',s:0,t:0,d:'',p:'n'}],fixed:[{n:'Universidad',a:0},{n:'Comida',a:0},{n:'Transporte',a:0}],extra:[]});
+const D=()=>({bank:0,cash:0,hide:0,rate:9.05,hours:0,box:0,inc:[{n:'Pensión',a:0}],goals:[{n:'Teórico del carnet',s:0,t:0,d:'',p:'p'},{n:'Viaje a esquiar',s:0,t:0,d:'',p:'n'}],fixed:[{n:'Universidad',a:0},{n:'Comida',a:0},{n:'Transporte',a:0}],extra:[]});
 let S,A={},tab='saldos',T;
-try{S=Object.assign(D(),JSON.parse(localStorage.getItem(K)))}catch(e){S=D()}
+const norm=j=>{const s=Object.assign(D(),j);if(!j||j.box===undefined)s.box=s.goals.reduce((a,g)=>a+(+g.s||0),0);return s};
+try{S=norm(JSON.parse(localStorage.getItem(K)))}catch(e){S=D()}
 try{A=JSON.parse(localStorage.getItem('fin1a'))||{}}catch(e){}
 const save=()=>localStorage.setItem(K,JSON.stringify(S)),sa=()=>localStorage.setItem('fin1a',JSON.stringify(A));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=v=>parseFloat(String(v).replace(',','.'))||0;
 const f=v=>S.hide?'••••':num(v).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
 const fd=d=>new Date(d+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'});
-const sum=a=>a.reduce((s,x)=>s+x.a,0),apart=()=>S.goals.reduce((a,g)=>a+g.s,0);
+const sum=a=>a.reduce((s,x)=>s+x.a,0),apart=()=>Math.max(0,S.box);
+function alloc(){let r=apart();const o=S.goals.map(()=>0);for(const k of['p','n','c'])S.goals.forEach((g,i)=>{if(g.p!=k||!(g.t>0))return;const a=Math.min(r,g.t);o[i]=a;r-=a});return[o,r]}
 const pay=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7+14);return d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})};
 const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
 const hash=async p=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(A.salt+p)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const GRIP='<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg>';
 const FACE='<svg width="96" height="96" viewBox="0 0 96 96" fill="none" stroke="var(--ac)" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M8 30V14a6 6 0 0 1 6-6h16M66 8h16a6 6 0 0 1 6 6v16M88 66v16a6 6 0 0 1-6 6H66M30 88H14a6 6 0 0 1-6-6V66"/><path d="M34 38v8M62 38v8M48 40v12h-5M34 66c8 8 20 8 28 0"/></svg>';
 
 /* Modales */
@@ -70,30 +77,42 @@ function ask(t,fs,cb,del){
 const PR=[['p','Prioritarias'],['n','No prioritarias'],['c','Caprichos']];
 const V={
 saldos:()=>`<div class="h"><span class="m">Total (banco + efectivo)</span><span class="n">${f(S.bank+S.cash)}</span></div>
-<div class="c"><button class="r" data-a="eb"><span>Banco</span><b>${f(S.bank)}</b></button><button class="r" data-a="ec"><span>Efectivo</span><b>${f(S.cash)}</b></button><div class="r"><span>Apartado en la caja</span><b>${f(apart())}</b></div>${apart()>S.cash?'<span class="m" style="color:var(--rd)">Lo apartado es mayor que tu efectivo.</span>':''}</div>
+<div class="c"><button class="r" data-a="eb"><span>Banco</span><b>${f(S.bank)}</b></button><button class="r" data-a="ec"><span>Efectivo</span><b>${f(S.cash)}</b></button><button class="r" data-a="ea"><span>Apartado en la caja</span><b>${f(S.box)}</b></button>${apart()>S.cash?'<span class="m" style="color:var(--rd)">Lo apartado es mayor que tu efectivo.</span>':''}</div>
 <div class="c"><span class="m">Disponible para gastar</span><span class="n" style="font-size:26px">${f(S.bank+S.cash-apart())}</span></div>
 <div class="rw"><button class="btn" data-a="mv" data-s="1">+ Ingreso</button><button class="btn g" data-a="mv" data-s="-1">− Gasto</button></div>`,
-metas:()=>PR.map(([k,l])=>{const g=S.goals.map((x,i)=>[x,i]).filter(([x])=>x.p==k);
- return `<h3 class="m">${l}</h3>`+(g.length?g.map(([x,i])=>{const p=x.t?Math.min(100,x.s/x.t*100):0;return `<button class="c" data-a="eg" data-i="${i}"><div class="r"><b>${esc(x.n)}</b><span class="m">${Math.round(p)} %</span></div><div class="b"><i style="width:${p}%"></i></div><div class="m">${f(x.s)} de ${f(x.t)}${x.d?' · '+fd(x.d):''}</div></button>`}).join(''):'<div class="m">Aún no hay metas aquí.</div>')}).join('')+'<button class="btn" data-a="ng">+ Nueva meta</button>',
-plan:()=>{const inc=S.hours*S.rate,fr=inc-sum(S.fixed)-sum(S.extra);
- const li=(k,a,e)=>S[k].map((x,i)=>`<button class="r" data-a="${e}" data-i="${i}"><span>${esc(x.n)}</span><b>− ${f(x.a)}</b></button>`).join('');
- const gl=x=>{const r=Math.max(0,x.t-x.s);let a='Pon el objetivo',n='';
+metas:()=>{const[o,rest]=alloc();return `<div class="m">Tienes ${f(S.box)} apartados. Se reparten por prioridad y por el orden en que aparecen las metas. Arrastra ≡ para cambiar el orden.</div>`+PR.map(([k,l])=>{const g=S.goals.map((x,i)=>[x,i]).filter(([x])=>x.p==k);
+ return `<h3 class="m">${l}</h3>`+(g.length?'<div class="gp">'+g.map(([x,i])=>{const s=o[i],p=x.t?Math.min(100,s/x.t*100):0;return `<div class="gr"><button class="c" data-a="eg" data-i="${i}"><div class="r"><b>${esc(x.n)}</b><span class="m">${Math.round(p)} %</span></div><div class="b"><i style="width:${p}%"></i></div><div class="m">${f(s)} de ${f(x.t)}${x.d?' · '+fd(x.d):''}</div></button><span class="hd" aria-label="Arrastrar para reordenar">${GRIP}</span></div>`}).join('')+'</div>':'<div class="m">Aún no hay metas aquí.</div>')}).join('')+(rest>0?`<div class="m">Sobran ${f(rest)} sin asignar a ninguna meta.</div>`:'')+'<button class="btn" data-a="ng">+ Nueva meta</button>'},
+plan:()=>{const inc=S.hours*S.rate,tot=inc+sum(S.inc),fr=tot-sum(S.fixed)-sum(S.extra),[o]=alloc();
+ const li=(k,sg,e)=>S[k].map((x,i)=>`<button class="r" data-a="${e}" data-i="${i}"><span>${esc(x.n)}</span><b>${sg} ${f(x.a)}</b></button>`).join('');
+ const gl=(x,i)=>{const r=Math.max(0,x.t-o[i]);let a='Pon el objetivo',n='';
   if(x.t)a=r?(fr>0?'≈ '+Math.ceil(r/fr)+' meses':'Sin ahorro libre'):'Lograda';
   if(x.d&&r){const q=r/Math.max((new Date(x.d+'T12:00')-Date.now())/2.63e9,.25);n=`<div class="m" style="color:${q>fr?'var(--rd)':'var(--mu)'}">Para llegar a la fecha: ${f(q)} al mes</div>`}
   return `<div class="r"><span>${esc(x.n)}</span><b>${a}</b></div>${n}`};
  return `<div class="c"><button class="r" data-a="eh"><span>Horas este mes</span><b>${S.hours} h</b></button><button class="r" data-a="er"><span>Precio por hora</span><b>${f(S.rate)}</b></button><div class="r"><span>Ingresos del catering</span><b>${f(inc)}</b></div><div class="m">Próximo cobro: ${pay()}, por lo trabajado esta semana.</div></div>
-<h3 class="m">Gastos fijos al mes</h3><div class="c">${li('fixed',0,'ef')}<button class="btn g" data-a="nf">+ Gasto fijo</button></div>
-<h3 class="m">Extras del mes</h3><div class="c">${li('extra',0,'ee')}<button class="btn g" data-a="ne">+ Gasto extra</button></div>
-<div class="h"><span class="m">Ahorro libre al mes</span><span class="n">${f(fr)}</span></div>
+<h3 class="m">Otros ingresos al mes</h3><div class="c">${li('inc','+','ei')}<button class="btn g" data-a="ni">+ Ingreso</button></div>
+<h3 class="m">Gastos fijos al mes</h3><div class="c">${li('fixed','−','ef')}<button class="btn g" data-a="nf">+ Gasto fijo</button></div>
+<h3 class="m">Extras del mes</h3><div class="c">${li('extra','−','ee')}<button class="btn g" data-a="ne">+ Gasto extra</button></div>
+<div class="h"><span class="m">Ahorro libre al mes</span><span class="n">${f(fr)}</span><span class="m">Ingresos ${f(tot)} − gastos ${f(sum(S.fixed)+sum(S.extra))}</span></div>
 <h3 class="m">Cuándo llegas a cada meta</h3><div class="c">${S.goals.map(gl).join('')||'<span class="m">Añade una meta primero.</span>'}</div>`}};
 function draw(){R.innerHTML=`<header><h1>${{saldos:'Mi dinero',metas:'Mis metas',plan:'Planificador'}[tab]}</h1><div class="rw"><button class="lk" data-a="hide">${S.hide?'Mostrar':'Ocultar'}</button><button class="lk" data-a="set">Ajustes</button></div></header><main>${V[tab]()}</main><nav>${[['saldos','Saldos'],['metas','Metas'],['plan','Plan']].map(([k,l])=>`<button data-t="${k}" class="${k==tab?'on':''}">${l}</button>`).join('')}</nav>`}
+
+/* Reordenar metas */
+function moveG(k,a,b){const ix=S.goals.map((g,i)=>g.p==k?i:-1).filter(i=>i>=0),it=ix.map(i=>S.goals[i]);it.splice(b,0,it.splice(a,1)[0]);ix.forEach((i,j)=>S.goals[i]=it[j]);save();draw()}
+function drag(e,h){const card=h.closest('.gr'),grp=[...card.parentElement.querySelectorAll('.gr')],from=grp.indexOf(card);if(grp.length<2)return;
+ const k=card.querySelector('[data-i]').dataset.i,g=S.goals[+k].p,hs=card.offsetHeight+12,y0=e.clientY;let to=from;
+ card.classList.add('dg');card.style.zIndex=5;card.style.transition='none';h.setPointerCapture(e.pointerId);
+ const mv=ev=>{const dy=ev.clientY-y0;card.style.transform=`translateY(${dy}px) scale(1.02)`;to=Math.max(0,Math.min(grp.length-1,from+Math.round(dy/hs)));
+  grp.forEach((c,i)=>{if(c===card)return;c.style.transition='transform .15s';c.style.transform=from<to&&i>from&&i<=to?`translateY(${-hs}px)`:from>to&&i<from&&i>=to?`translateY(${hs}px)`:''})};
+ const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);to!=from?moveG(g,from,to):draw()};
+ h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)}
+document.addEventListener('pointerdown',e=>{const h=e.target.closest('.hd');if(h){e.preventDefault();drag(e,h)}});
 
 /* Acciones */
 const ed=(t,k)=>ask(t,[{l:'Cantidad',v:S[k]}],([v])=>{S[k]=num(v)});
 function gform(i){const g=i<0?{n:'',s:0,t:0,d:'',p:'p'}:S.goals[i];
- ask(i<0?'Nueva meta':'Editar meta',[{l:'Nombre',t:'t',v:g.n},{l:'Objetivo (€)',v:g.t},{l:'Ahorrado en la caja (€)',v:g.s},{l:'Fecha límite',t:'d',v:g.d},{l:'Tipo',o:[['p','Prioritaria'],['n','No prioritaria'],['c','Capricho']],v:g.p}],([n,t,s,d,p])=>{const o={n:n.trim()||'Meta',t:num(t),s:num(s),d,p};i<0?S.goals.push(o):S.goals[i]=o},i<0?0:()=>{S.goals.splice(i,1);save();draw()})}
+ ask(i<0?'Nueva meta':'Editar meta',[{l:'Nombre',t:'t',v:g.n},{l:'Objetivo (€)',v:g.t},{l:'Fecha límite',t:'d',v:g.d},{l:'Tipo',o:[['p','Prioritaria'],['n','No prioritaria'],['c','Capricho']],v:g.p}],([n,t,d,p])=>{const o={n:n.trim()||'Meta',t:num(t),d,p};i<0?S.goals.push(o):S.goals[i]=o},i<0?0:()=>{S.goals.splice(i,1);save();draw()})}
 function lform(k,i){const it=i<0?{n:'',a:0}:S[k][i];
- ask(i<0?'Nuevo gasto':'Editar gasto',[{l:'Concepto',t:'t',v:it.n},{l:'Importe del mes (€)',v:it.a}],([n,a])=>{const o={n:n.trim()||'Gasto',a:num(a)};i<0?S[k].push(o):S[k][i]=o},i<0?0:()=>{S[k].splice(i,1);save();draw()})}
+ ask(i<0?(k=='inc'?'Nuevo ingreso':'Nuevo gasto'):(k=='inc'?'Editar ingreso':'Editar gasto'),[{l:'Concepto',t:'t',v:it.n},{l:'Importe del mes (€)',v:it.a}],([n,a])=>{const o={n:n.trim()||(k=='inc'?'Ingreso':'Gasto'),a:num(a)};i<0?S[k].push(o):S[k][i]=o},i<0?0:()=>{S[k].splice(i,1);save();draw()})}
 async function chg([a,b]){if(!/^\d{4}$/.test(b))return alert('El PIN nuevo debe tener 4 cifras.');if(await hash(a)!=A.pin)return alert('El PIN actual no es correcto.');A.pin=await hash(b);sa();alert('PIN cambiado.')}
 function settings(){const m=sheet('<h2>Ajustes</h2><button class="btn" data-e>Exportar copia</button><button class="btn g" data-i>Importar copia</button><button class="btn g" data-p>Cambiar PIN</button><button class="btn g" data-x>Cerrar</button><input type="file" accept=".json,application/json" hidden>');
  const q=s=>m.querySelector(s),fi=q('input');
@@ -101,15 +120,15 @@ function settings(){const m=sheet('<h2>Ajustes</h2><button class="btn" data-e>Ex
  q('[data-e]').onclick=async()=>{const n='mi-dinero-'+new Date().toISOString().slice(0,10)+'.json',file=new File([JSON.stringify(S)],n,{type:'application/json'});
   try{if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file]});else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=n;a.click()}}catch(e){}};
  q('[data-i]').onclick=()=>fi.click();
- fi.onchange=async()=>{try{const j=JSON.parse(await fi.files[0].text());if(!Array.isArray(j.goals))throw 0;S=Object.assign(D(),j);save();m.remove();draw()}catch(e){alert('El archivo no es una copia válida.')}};
+ fi.onchange=async()=>{try{const j=JSON.parse(await fi.files[0].text());if(!Array.isArray(j.goals))throw 0;S=norm(j);save();m.remove();draw()}catch(e){alert('El archivo no es una copia válida.')}};
  q('[data-p]').onclick=()=>{m.remove();ask('Cambiar PIN',[{l:'PIN actual',t:'p',v:''},{l:'PIN nuevo (4 cifras)',t:'p',v:''}],chg)}}
 const act={
  hide(){S.hide^=1;save();draw()},set:settings,
- eb:()=>ed('Saldo del banco (€)','bank'),ec:()=>ed('Efectivo (€)','cash'),
+ ea:()=>ed('Apartado en la caja (€)','box'),eb:()=>ed('Saldo del banco (€)','bank'),ec:()=>ed('Efectivo (€)','cash'),
  mv(_,b){const s=+b.dataset.s;ask(s>0?'Ingreso':'Gasto',[{l:'Importe (€)',v:''},{l:'Cuenta',o:[['bank','Banco'],['cash','Efectivo']],v:'bank'}],([a,w])=>{S[w]+=s*Math.abs(num(a))})},
  ng:()=>gform(-1),eg:i=>gform(i),
  eh:()=>ed('Horas trabajadas este mes','hours'),er:()=>ed('Precio por hora (€)','rate'),
- nf:()=>lform('fixed',-1),ef:i=>lform('fixed',i),ne:()=>lform('extra',-1),ee:i=>lform('extra',i)};
+ nf:()=>lform('fixed',-1),ef:i=>lform('fixed',i),ne:()=>lform('extra',-1),ee:i=>lform('extra',i),ni:()=>lform('inc',-1),ei:i=>lform('inc',i)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-t]');if(!b)return;
  if(b.dataset.t){tab=b.dataset.t;draw();return}
  const a=act[b.dataset.a];if(a)a(+b.dataset.i,b)});
