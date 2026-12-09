@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi dinero">
+<meta name="theme-color" content="#0E1210">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Mi dinero</title>
+<style>
+:root{--bg:#0E1210;--cd:#1A201C;--tx:#F2F5F3;--mu:#9AA6A0;--ac:#2BD576;--a2:#04210F;--tr:#2B332E;--rd:#FF8A80}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:16px/1.3 -apple-system,system-ui,sans-serif;overscroll-behavior:none}
+#app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px 6px}
+h1{margin:0;font-size:22px}h2{margin:0;font-size:18px}h3{margin:6px 0 0;font-size:13px;font-weight:600}
+main{flex:1;overflow:auto;padding:8px 18px 18px;display:flex;flex-direction:column;gap:12px}
+button{font:inherit;color:inherit;cursor:pointer}
+form{display:flex;flex-direction:column;gap:12px}
+.c{background:var(--cd);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;border:0;width:100%;text-align:left}
+.h{background:var(--cd);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:4px}
+.m{color:var(--mu);font-size:13px}
+.n{font-size:32px;font-weight:700;letter-spacing:-.5px}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px}
+button.r{background:none;border:0;padding:0;width:100%;text-align:left}
+.rw{display:flex;gap:10px}.rw>*{flex:1}
+.b{height:8px;border-radius:4px;background:var(--tr)}.b i{display:block;height:8px;border-radius:4px;background:var(--ac)}
+.btn{background:var(--ac);color:var(--a2);border:0;border-radius:14px;height:48px;font-weight:600;width:100%}
+.btn.g{background:var(--tr);color:var(--tx)}
+.lk{background:none;border:0;color:var(--ac);font-size:15px;padding:8px}
+nav{display:flex;justify-content:space-around;padding:8px 0 calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--tr)}
+nav button{background:none;border:0;color:var(--mu);font-size:13px;padding:8px 20px}nav .on{color:var(--ac);font-weight:700}
+input,select{width:100%;height:48px;border-radius:12px;border:1px solid var(--tr);background:var(--bg);color:var(--tx);font:inherit;padding:0 12px;margin-top:6px}
+label{font-size:13px;color:var(--mu);display:block}
+.mod{position:fixed;inset:0;background:rgba(5,8,7,.92);display:flex;align-items:flex-end;z-index:9}
+.sh{background:var(--cd);width:100%;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;max-height:90%;overflow:auto}
+.l0{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;text-align:center}
+.l0 input{text-align:center;max-width:200px;letter-spacing:8px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+</style></head>
+<body><div id="app"></div>
+<script>
+const $=s=>document.querySelector(s),R=$('#app'),K='fin1';
+const D=()=>({bank:0,cash:0,hide:0,rate:9.05,hours:0,goals:[{n:'Teórico del carnet',s:0,t:0,d:'',p:'p'},{n:'Viaje a esquiar',s:0,t:0,d:'',p:'n'}],fixed:[{n:'Universidad',a:0},{n:'Comida',a:0},{n:'Transporte',a:0}],extra:[]});
+let S,A={},tab='saldos',T;
+try{S=Object.assign(D(),JSON.parse(localStorage.getItem(K)))}catch(e){S=D()}
+try{A=JSON.parse(localStorage.getItem('fin1a'))||{}}catch(e){}
+const save=()=>localStorage.setItem(K,JSON.stringify(S)),sa=()=>localStorage.setItem('fin1a',JSON.stringify(A));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=v=>parseFloat(String(v).replace(',','.'))||0;
+const f=v=>S.hide?'••••':num(v).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
+const fd=d=>new Date(d+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'});
+const sum=a=>a.reduce((s,x)=>s+x.a,0),apart=()=>S.goals.reduce((a,g)=>a+g.s,0);
+const pay=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7+14);return d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})};
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const hash=async p=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(A.salt+p)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const FACE='<svg width="96" height="96" viewBox="0 0 96 96" fill="none" stroke="var(--ac)" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M8 30V14a6 6 0 0 1 6-6h16M66 8h16a6 6 0 0 1 6 6v16M88 66v16a6 6 0 0 1-6 6H66M30 88H14a6 6 0 0 1-6-6V66"/><path d="M34 38v8M62 38v8M48 40v12h-5M34 66c8 8 20 8 28 0"/></svg>';
+
+/* Modales */
+function sheet(h){const m=document.createElement('div');m.className='mod';m.innerHTML='<div class="sh">'+h+'</div>';document.body.append(m);return m}
+function ask(t,fs,cb,del){
+ const m=sheet(`<form><h2>${esc(t)}</h2>`+fs.map(x=>`<label>${x.l}`+(x.o?`<select>${x.o.map(o=>`<option value="${o[0]}"${o[0]==x.v?' selected':''}>${o[1]}</option>`).join('')}</select>`:`<input value="${esc(x.v??'')}" ${x.t=='d'?'type="date"':x.t=='t'?'':x.t=='p'?'type="password" inputmode="numeric" maxlength="4"':'inputmode="decimal"'}>`)+'</label>').join('')+`<div class="rw"><button class="btn">Guardar</button><button type="button" class="btn g" data-x>Cancelar</button></div>${del?'<button type="button" class="btn g" data-del style="color:var(--rd)">Eliminar</button>':''}</form>`);
+ const q=m.querySelector('form');
+ q.onsubmit=e=>{e.preventDefault();cb([...q.elements].filter(x=>x.matches('input,select')).map(x=>x.value));save();draw();m.remove()};
+ q.querySelector('[data-x]').onclick=()=>m.remove();
+ const d=q.querySelector('[data-del]');if(d)d.onclick=()=>{del();m.remove()}}
+
+/* Vistas */
+const PR=[['p','Prioritarias'],['n','No prioritarias'],['c','Caprichos']];
+const V={
+saldos:()=>`<div class="h"><span class="m">Total (banco + efectivo)</span><span class="n">${f(S.bank+S.cash)}</span></div>
+<div class="c"><button class="r" data-a="eb"><span>Banco</span><b>${f(S.bank)}</b></button><button class="r" data-a="ec"><span>Efectivo</span><b>${f(S.cash)}</b></button><div class="r"><span>Apartado en la caja</span><b>${f(apart())}</b></div>${apart()>S.cash?'<span class="m" style="color:var(--rd)">Lo apartado es mayor que tu efectivo.</span>':''}</div>
+<div class="c"><span class="m">Disponible para gastar</span><span class="n" style="font-size:26px">${f(S.bank+S.cash-apart())}</span></div>
+<div class="rw"><button class="btn" data-a="mv" data-s="1">+ Ingreso</button><button class="btn g" data-a="mv" data-s="-1">− Gasto</button></div>`,
+metas:()=>PR.map(([k,l])=>{const g=S.goals.map((x,i)=>[x,i]).filter(([x])=>x.p==k);
+ return `<h3 class="m">${l}</h3>`+(g.length?g.map(([x,i])=>{const p=x.t?Math.min(100,x.s/x.t*100):0;return `<button class="c" data-a="eg" data-i="${i}"><div class="r"><b>${esc(x.n)}</b><span class="m">${Math.round(p)} %</span></div><div class="b"><i style="width:${p}%"></i></div><div class="m">${f(x.s)} de ${f(x.t)}${x.d?' · '+fd(x.d):''}</div></button>`}).join(''):'<div class="m">Aún no hay metas aquí.</div>')}).join('')+'<button class="btn" data-a="ng">+ Nueva meta</button>',
+plan:()=>{const inc=S.hours*S.rate,fr=inc-sum(S.fixed)-sum(S.extra);
+ const li=(k,a,e)=>S[k].map((x,i)=>`<button class="r" data-a="${e}" data-i="${i}"><span>${esc(x.n)}</span><b>− ${f(x.a)}</b></button>`).join('');
+ const gl=x=>{const r=Math.max(0,x.t-x.s);let a='Pon el objetivo',n='';
+  if(x.t)a=r?(fr>0?'≈ '+Math.ceil(r/fr)+' meses':'Sin ahorro libre'):'Lograda';
+  if(x.d&&r){const q=r/Math.max((new Date(x.d+'T12:00')-Date.now())/2.63e9,.25);n=`<div class="m" style="color:${q>fr?'var(--rd)':'var(--mu)'}">Para llegar a la fecha: ${f(q)} al mes</div>`}
+  return `<div class="r"><span>${esc(x.n)}</span><b>${a}</b></div>${n}`};
+ return `<div class="c"><button class="r" data-a="eh"><span>Horas este mes</span><b>${S.hours} h</b></button><button class="r" data-a="er"><span>Precio por hora</span><b>${f(S.rate)}</b></button><div class="r"><span>Ingresos del catering</span><b>${f(inc)}</b></div><div class="m">Próximo cobro: ${pay()}, por lo trabajado esta semana.</div></div>
+<h3 class="m">Gastos fijos al mes</h3><div class="c">${li('fixed',0,'ef')}<button class="btn g" data-a="nf">+ Gasto fijo</button></div>
+<h3 class="m">Extras del mes</h3><div class="c">${li('extra',0,'ee')}<button class="btn g" data-a="ne">+ Gasto extra</button></div>
+<div class="h"><span class="m">Ahorro libre al mes</span><span class="n">${f(fr)}</span></div>
+<h3 class="m">Cuándo llegas a cada meta</h3><div class="c">${S.goals.map(gl).join('')||'<span class="m">Añade una meta primero.</span>'}</div>`}};
+function draw(){R.innerHTML=`<header><h1>${{saldos:'Mi dinero',metas:'Mis metas',plan:'Planificador'}[tab]}</h1><div class="rw"><button class="lk" data-a="hide">${S.hide?'Mostrar':'Ocultar'}</button><button class="lk" data-a="set">Ajustes</button></div></header><main>${V[tab]()}</main><nav>${[['saldos','Saldos'],['metas','Metas'],['plan','Plan']].map(([k,l])=>`<button data-t="${k}" class="${k==tab?'on':''}">${l}</button>`).join('')}</nav>`}
+
+/* Acciones */
+const ed=(t,k)=>ask(t,[{l:'Cantidad',v:S[k]}],([v])=>{S[k]=num(v)});
+function gform(i){const g=i<0?{n:'',s:0,t:0,d:'',p:'p'}:S.goals[i];
+ ask(i<0?'Nueva meta':'Editar meta',[{l:'Nombre',t:'t',v:g.n},{l:'Objetivo (€)',v:g.t},{l:'Ahorrado en la caja (€)',v:g.s},{l:'Fecha límite',t:'d',v:g.d},{l:'Tipo',o:[['p','Prioritaria'],['n','No prioritaria'],['c','Capricho']],v:g.p}],([n,t,s,d,p])=>{const o={n:n.trim()||'Meta',t:num(t),s:num(s),d,p};i<0?S.goals.push(o):S.goals[i]=o},i<0?0:()=>{S.goals.splice(i,1);save();draw()})}
+function lform(k,i){const it=i<0?{n:'',a:0}:S[k][i];
+ ask(i<0?'Nuevo gasto':'Editar gasto',[{l:'Concepto',t:'t',v:it.n},{l:'Importe del mes (€)',v:it.a}],([n,a])=>{const o={n:n.trim()||'Gasto',a:num(a)};i<0?S[k].push(o):S[k][i]=o},i<0?0:()=>{S[k].splice(i,1);save();draw()})}
+async function chg([a,b]){if(!/^\d{4}$/.test(b))return alert('El PIN nuevo debe tener 4 cifras.');if(await hash(a)!=A.pin)return alert('El PIN actual no es correcto.');A.pin=await hash(b);sa();alert('PIN cambiado.')}
+function settings(){const m=sheet('<h2>Ajustes</h2><button class="btn" data-e>Exportar copia</button><button class="btn g" data-i>Importar copia</button><button class="btn g" data-p>Cambiar PIN</button><button class="btn g" data-x>Cerrar</button><input type="file" accept=".json,application/json" hidden>');
+ const q=s=>m.querySelector(s),fi=q('input');
+ q('[data-x]').onclick=()=>m.remove();
+ q('[data-e]').onclick=async()=>{const n='mi-dinero-'+new Date().toISOString().slice(0,10)+'.json',file=new File([JSON.stringify(S)],n,{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file]});else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=n;a.click()}}catch(e){}};
+ q('[data-i]').onclick=()=>fi.click();
+ fi.onchange=async()=>{try{const j=JSON.parse(await fi.files[0].text());if(!Array.isArray(j.goals))throw 0;S=Object.assign(D(),j);save();m.remove();draw()}catch(e){alert('El archivo no es una copia válida.')}};
+ q('[data-p]').onclick=()=>{m.remove();ask('Cambiar PIN',[{l:'PIN actual',t:'p',v:''},{l:'PIN nuevo (4 cifras)',t:'p',v:''}],chg)}}
+const act={
+ hide(){S.hide^=1;save();draw()},set:settings,
+ eb:()=>ed('Saldo del banco (€)','bank'),ec:()=>ed('Efectivo (€)','cash'),
+ mv(_,b){const s=+b.dataset.s;ask(s>0?'Ingreso':'Gasto',[{l:'Importe (€)',v:''},{l:'Cuenta',o:[['bank','Banco'],['cash','Efectivo']],v:'bank'}],([a,w])=>{S[w]+=s*Math.abs(num(a))})},
+ ng:()=>gform(-1),eg:i=>gform(i),
+ eh:()=>ed('Horas trabajadas este mes','hours'),er:()=>ed('Precio por hora (€)','rate'),
+ nf:()=>lform('fixed',-1),ef:i=>lform('fixed',i),ne:()=>lform('extra',-1),ee:i=>lform('extra',i)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-t]');if(!b)return;
+ if(b.dataset.t){tab=b.dataset.t;draw();return}
+ const a=act[b.dataset.a];if(a)a(+b.dataset.i,b)});
+
+/* Acceso y sesión */
+const msg=t=>{$('#msg').textContent=t};
+const arm=()=>{clearTimeout(T);T=setTimeout(warn,18e4)};
+function warn(){const m=sheet('<h2>¿Sigues ahí?</h2><p class="m">Llevas 3 minutos con la app abierta.</p><button class="btn" data-k>Mantener sesión</button><button class="btn g" data-c>Cerrar sesión</button>');
+ m.querySelector('[data-k]').onclick=()=>{m.remove();arm()};m.querySelector('[data-c]').onclick=()=>{m.remove();lock()}}
+function enter(){tab='saldos';draw();arm()}
+async function face(){try{
+ if(A.cred)await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:Uint8Array.from(atob(A.cred),c=>c.charCodeAt(0))}],userVerification:'required',timeout:60000}});
+ else{const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Mi dinero'},user:{id:rnd(16),name:'yo',displayName:'Yo'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000}});A.cred=btoa(String.fromCharCode(...new Uint8Array(c.rawId)));sa()}
+ enter()}catch(e){msg('No se pudo usar Face ID. Entra con el PIN.')}}
+function lock(m0){clearTimeout(T);document.querySelectorAll('.mod').forEach(x=>x.remove());
+ R.innerHTML=`<div class="l0"><h1>${A.pin?'Hola de nuevo':'Crea tu PIN'}</h1>${FACE}<p class="m" id="msg" role="status">${m0||(A.pin?'Mira al móvil para entrar':'Elige 4 cifras para proteger la app')}</p>${A.pin?`<button class="btn" id="fb" style="max-width:260px">${A.cred?'Entrar con Face ID':'Activar Face ID'}</button>`:''}<input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="PIN" aria-label="PIN"></div>`;
+ if(A.pin)$('#fb').onclick=face;
+ $('#pin').oninput=async e=>{const v=e.target.value;if(!/^\d{4}$/.test(v))return;e.target.value='';
+  if(!A.pin){A.salt=btoa(String.fromCharCode(...rnd(8)));A.pin=await hash(v);sa();lock('PIN creado. Activa Face ID o entra con el PIN.')}
+  else if(await hash(v)==A.pin)enter();else msg('PIN incorrecto')}}
+lock();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
